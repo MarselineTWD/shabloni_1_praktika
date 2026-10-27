@@ -9,7 +9,7 @@ QUEUE_NAME = "repair.requests"
 
 
 def connect_to_rabbitmq():
-    """Подключается к RabbitMQ. Повтор нужен на случай медленного запуска брокера."""
+    """Подключение к RabbitMQ."""
     host = os.getenv("RABBITMQ_HOST", "localhost")
 
     for attempt in range(1, 31):
@@ -34,7 +34,7 @@ def main():
     def process_request(ch, method, properties, body):
         request = json.loads(body.decode("utf-8"))
 
-        # Небольшая пауза изображает выполнение работы.
+        # Типо выполнение работы.
         time.sleep(1)
         ch.basic_ack(delivery_tag=method.delivery_tag)
         print(

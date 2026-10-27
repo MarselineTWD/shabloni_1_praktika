@@ -11,7 +11,7 @@ QUEUE_NAME = "repair.requests"
 
 
 def connect_to_rabbitmq():
-    """Подключается к RabbitMQ. Повтор нужен на случай медленного запуска брокера."""
+    """Подключение к RabbitMQ."""
     host = os.getenv("RABBITMQ_HOST", "localhost")
 
     for attempt in range(1, 31):
@@ -29,7 +29,7 @@ def main():
     connection = connect_to_rabbitmq()
     channel = connection.channel()
 
-    # durable=True сохраняет очередь после перезапуска RabbitMQ.
+    # durable=True, сохранение очереди после перезапуска RabbitMQ.
     channel.queue_declare(queue=QUEUE_NAME, durable=True)
     channel.confirm_delivery()
 
@@ -53,8 +53,7 @@ def main():
                 "created_at": datetime.now(timezone.utc).isoformat(),
             }
 
-            # При включённом confirm_delivery библиотека сама выбросит исключение,
-            # если RabbitMQ отклонит сообщение.
+            # При включённом confirm_delivery библиотека сама выбросит исключение, если RabbitMQ отклонит сообщение.
             channel.basic_publish(
                 exchange="",
                 routing_key=QUEUE_NAME,

@@ -47,8 +47,7 @@ def main():
                 "occurred_at": datetime.now(timezone.utc).isoformat(),
             }
 
-            # При включённом confirm_delivery библиотека сама выбросит исключение,
-            # если RabbitMQ отклонит сообщение.
+            # При включённом confirm_delivery библиотека сама выбросит исключение, если RabbitMQ отклонит сообщение.
             channel.basic_publish(
                 exchange=EXCHANGE_NAME,
                 routing_key="",

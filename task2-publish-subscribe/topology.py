@@ -34,7 +34,7 @@ def main():
         durable=True,
     )
 
-    # Очереди создаются до публикации, поэтому каждая сохранит свою копию события.
+    # Очереди создаются до публикации и каждая сохраняет свою копию события.
     for queue_name in SUBSCRIBER_QUEUES:
         channel.queue_declare(queue=queue_name, durable=True)
         channel.queue_bind(queue=queue_name, exchange=EXCHANGE_NAME)
