@@ -1,0 +1,75 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: task2-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+  topology:
+    build: .
+    command: python -u topology.py
+    environment:
+      RABBITMQ_HOST: rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: on-failure
+
+  accounting:
+    build: .
+    command: python -u subscriber.py
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      SUBSCRIBER_NAME: "Бухгалтерия"
+      QUEUE_NAME: "oil.price.accounting"
+    depends_on:
+      topology:
+        condition: service_completed_successfully
+    restart: on-failure
+
+  oil-depot:
+    build: .
+    command: python -u subscriber.py
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      SUBSCRIBER_NAME: "Нефтебаза"
+      QUEUE_NAME: "oil.price.depot"
+    depends_on:
+      topology:
+        condition: service_completed_successfully
+    restart: on-failure
+
+  analytics:
+    build: .
+    command: python -u subscriber.py
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      SUBSCRIBER_NAME: "Аналитический отдел"
+      QUEUE_NAME: "oil.price.analytics"
+    depends_on:
+      topology:
+        condition: service_completed_successfully
+    restart: on-failure
+
+  publisher:
+    build: .
+    command: python -u publisher.py
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      SEND_INTERVAL_SECONDS: "5"
+    depends_on:
+      topology:
+        condition: service_completed_successfully
+    restart: "no"
+
+volumes:
+  rabbitmq_data:
+
