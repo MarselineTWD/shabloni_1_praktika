@@ -1,0 +1,70 @@
+name: practice2
+
+x-python-app: &python-app
+  image: practice2-app
+  build: .
+  depends_on:
+    rabbitmq:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: practice2-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  initiator:
+    <<: *python-app
+    command: ["python", "-m", "app.initiator"]
+    environment:
+      RABBITMQ_HOST: rabbitmq
+    ports:
+      - "8080:8080"
+
+  dispatcher:
+    <<: *python-app
+    command: ["python", "-m", "app.dispatcher"]
+    environment:
+      RABBITMQ_HOST: rabbitmq
+
+  drilling-worker:
+    <<: *python-app
+    command: ["python", "-m", "app.worker"]
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      WORK_TYPE: drilling
+
+  electrical-worker:
+    <<: *python-app
+    command: ["python", "-m", "app.worker"]
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      WORK_TYPE: electrical
+
+  logistics-worker:
+    <<: *python-app
+    command: ["python", "-m", "app.worker"]
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      WORK_TYPE: logistics
+
+  aggregator:
+    <<: *python-app
+    command: ["python", "-m", "app.aggregator"]
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      AGGREGATOR_DB: /data/aggregator.db
+    volumes:
+      - aggregator-data:/data
+
+volumes:
+  aggregator-data:
+
