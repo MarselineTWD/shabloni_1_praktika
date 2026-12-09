@@ -1,0 +1,58 @@
+name: practice3-orders
+
+services:
+  warehouse:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["uvicorn", "warehouse_stub:app", "--host", "0.0.0.0", "--port", "8000"]
+    restart: unless-stopped
+    environment:
+      WAREHOUSE_STUB_MODE: ${WAREHOUSE_STUB_MODE:-normal}
+      WAREHOUSE_STUB_DELAY: ${WAREHOUSE_STUB_DELAY:-0}
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  orders:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: practice3-orders
+    restart: unless-stopped
+    ports:
+      - "${ORDERS_HOST_PORT:-8082}:8080"
+    environment:
+      WAREHOUSE_BASE_URL: ${WAREHOUSE_BASE_URL:-http://warehouse:8000}
+      WAREHOUSE_CONNECT_TIMEOUT: ${WAREHOUSE_CONNECT_TIMEOUT:-0.3}
+      WAREHOUSE_READ_TIMEOUT: ${WAREHOUSE_READ_TIMEOUT:-0.8}
+      AVAILABILITY_BUDGET: ${AVAILABILITY_BUDGET:-2.5}
+      AVAILABILITY_ATTEMPTS: ${AVAILABILITY_ATTEMPTS:-2}
+      RETRY_BACKOFF: ${RETRY_BACKOFF:-0.1}
+      RETRY_JITTER: ${RETRY_JITTER:-0.05}
+      WAREHOUSE_MAX_CONCURRENCY: ${WAREHOUSE_MAX_CONCURRENCY:-10}
+      BULKHEAD_WAIT: ${BULKHEAD_WAIT:-0.1}
+      BREAKER_WINDOW: ${BREAKER_WINDOW:-20}
+      BREAKER_MIN_CALLS: ${BREAKER_MIN_CALLS:-5}
+      BREAKER_ERROR_RATIO: ${BREAKER_ERROR_RATIO:-0.5}
+      BREAKER_OPEN_SECONDS: ${BREAKER_OPEN_SECONDS:-10}
+    depends_on:
+      warehouse:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/live', timeout=2)"
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
